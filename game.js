@@ -591,7 +591,7 @@ function getPerformanceProfile() {
     ? { name: "自动适配 · 省电", qualityCeiling: .56, qualityFloor: .38, enemyCap: 34, targetFps: 30, trailLength: 3 }
     : MOBILE_DEVICE
       ? { name: "自动适配 · 流畅", qualityCeiling: .76, qualityFloor: .5, enemyCap: 44, targetFps: 60, trailLength: 6 }
-      : { name: "自动适配 · 标准", qualityCeiling: 1, qualityFloor: .58, enemyCap: 84, targetFps: 60, trailLength: 14 };
+      : { name: "自动适配 · 标准", qualityCeiling: .84, qualityFloor: .54, enemyCap: 64, targetFps: 60, trailLength: 8 };
 }
 let PERFORMANCE_PROFILE = getPerformanceProfile();
 const EFFECT_LIMITS = LOW_POWER_DEVICE
