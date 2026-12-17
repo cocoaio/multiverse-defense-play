@@ -1282,6 +1282,7 @@ let pendingRunType = "main";
 let pendingPetEntryKind = null;
 let assetLaunchPending = false;
 let lastRunType = "main";
+let lastRunResult = null;
 let tutorialFlow = { homeStep: 0, battlePending: false, featurePaused: false };
 const movementKeys = new Set();
 const pointerMove = {
@@ -2550,6 +2551,7 @@ function finishGame(won) {
     finishShowcaseTutorial(won);
     return;
   }
+  lastRunResult = { won: Boolean(won), runType: game.runType, sceneIndex: game.sceneIndex, missionLevel: game.missionLevel };
   hideTutorialCard();
   mode = "result";
   paused = true;
@@ -2609,10 +2611,9 @@ function finishGame(won) {
   } else if (won && game.missionLevel < LEVELS_PER_SCENE) {
     selectedSceneIndex = game.sceneIndex;
     selectedLevel = game.missionLevel + 1;
-  } else if (won && game.sceneIndex < scenes.length - 1) {
-    selectedSceneIndex = game.sceneIndex + 1;
-    selectedLevel = 1;
   } else {
+    // Keep the map anchored to the chapter the player just finished. Advancing
+    // here made the map appear to jump as soon as the final-stage result closed.
     selectedSceneIndex = game.sceneIndex;
     selectedLevel = game.missionLevel;
   }
@@ -11951,6 +11952,17 @@ ui.retry.addEventListener("click", () => {
     beginPetDungeon();
     return;
   }
+  if (lastRunResult?.runType === "main" && lastRunResult.won && lastRunResult.missionLevel === LEVELS_PER_SCENE) {
+    const nextSceneIndex = lastRunResult.sceneIndex + 1;
+    if (nextSceneIndex < scenes.length) {
+      if (!isSceneUnlocked(nextSceneIndex)) {
+        returnHome();
+        openRetentionPanel("skins");
+        return;
+      }
+      selectScene(nextSceneIndex);
+    }
+  }
   if (selectedSceneIndex > 0 && !isSceneUnlocked(selectedSceneIndex)) {
     returnHome();
     openRetentionPanel("skins");
@@ -12192,6 +12204,8 @@ if (QA_MODE) {
   window.__zombieGame = {
     snapshot: () => game ? {
       mode,
+      selection: { sceneIndex: selectedSceneIndex, level: selectedLevel },
+      lastRunResult: lastRunResult ? { ...lastRunResult } : null,
       elapsed: game.elapsed,
       wave: game.wave,
       health: game.health,
