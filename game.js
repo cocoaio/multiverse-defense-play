@@ -9502,6 +9502,59 @@ function drawThemeContactCore(burst, progress, alpha) {
   burst.themeContactCore = sceneId;
 }
 
+// Critical contacts leave a short, material-specific edge instead of a generic
+// expanding ring. These are two small paths, not an additional particle layer.
+function drawCriticalContactAccent(burst, progress, alpha) {
+  if (!burst.critical) return;
+  const sceneId = burst.sceneId || game.scene.id;
+  const theme = getThemeCombatProfile(sceneId);
+  const size = 22 + progress * 13;
+  ctx.save();
+  ctx.translate(-12 - progress * 8, 0);
+  ctx.scale(size, size);
+  ctx.globalAlpha = alpha * Math.min(1, .25 + progress * 8);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = colorAlpha(theme.primary, .76);
+  ctx.strokeStyle = theme.secondary;
+  ctx.lineWidth = .065;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  if (sceneId === "city") {
+    // Broken concrete plates, with a chipped edge facing the contact.
+    ctx.moveTo(-1.1, -.48); ctx.lineTo(-.2, -.3); ctx.lineTo(-.43, -.04); ctx.lineTo(-.96, -.12); ctx.closePath();
+    ctx.moveTo(-.95, .13); ctx.lineTo(-.26, .03); ctx.lineTo(-.44, .32); ctx.lineTo(-1.18, .52); ctx.closePath();
+  } else if (sceneId === "snow") {
+    // Long translucent ice facets.
+    ctx.moveTo(-1.24, -.62); ctx.lineTo(-.26, -.19); ctx.lineTo(-.63, -.12); ctx.closePath();
+    ctx.moveTo(-1.08, .62); ctx.lineTo(-.2, .11); ctx.lineTo(-.62, .48); ctx.closePath();
+  } else if (sceneId === "hospital") {
+    // Folded, luminous membrane edges.
+    ctx.moveTo(-1.1, -.38); ctx.bezierCurveTo(-.7, -.74, -.36, -.42, -.2, -.14); ctx.bezierCurveTo(-.53, -.36, -.78, -.22, -1.1, -.38); ctx.closePath();
+    ctx.moveTo(-1.12, .33); ctx.bezierCurveTo(-.76, .63, -.4, .42, -.2, .12); ctx.bezierCurveTo(-.54, .28, -.84, .18, -1.12, .33); ctx.closePath();
+  } else if (sceneId === "orbit") {
+    // Beveled, reflective hull splinters.
+    ctx.moveTo(-1.22, -.44); ctx.lineTo(-.43, -.51); ctx.lineTo(-.18, -.23); ctx.lineTo(-.97, -.2); ctx.closePath();
+    ctx.moveTo(-1.1, .2); ctx.lineTo(-.28, .06); ctx.lineTo(-.48, .38); ctx.lineTo(-1.22, .52); ctx.closePath();
+  } else if (sceneId === "mars") {
+    // Cooling crust split by two hot, angular seams.
+    ctx.moveTo(-1.23, -.53); ctx.lineTo(-.71, -.5); ctx.lineTo(-.45, -.2); ctx.lineTo(-.15, -.17); ctx.lineTo(-.49, -.05); ctx.lineTo(-.81, -.31); ctx.closePath();
+    ctx.moveTo(-1.16, .5); ctx.lineTo(-.75, .15); ctx.lineTo(-.49, .21); ctx.lineTo(-.2, .07); ctx.lineTo(-.5, .4); ctx.closePath();
+  } else if (sceneId === "moon") {
+    // Thin ceramic-like dust crescents.
+    ctx.moveTo(-1.2, -.5); ctx.quadraticCurveTo(-.65, -.66, -.22, -.15); ctx.quadraticCurveTo(-.72, -.42, -1.2, -.5); ctx.closePath();
+    ctx.moveTo(-1.13, .53); ctx.quadraticCurveTo(-.65, .55, -.23, .13); ctx.quadraticCurveTo(-.62, .42, -1.13, .53); ctx.closePath();
+  } else {
+    // Ink-brush split ends for the cultivation world.
+    ctx.moveTo(-1.3, -.43); ctx.bezierCurveTo(-.78, -.62, -.45, -.3, -.12, -.08); ctx.bezierCurveTo(-.58, -.24, -.85, -.24, -1.3, -.43); ctx.closePath();
+    ctx.moveTo(-1.12, .52); ctx.bezierCurveTo(-.66, .38, -.41, .13, -.15, .09); ctx.bezierCurveTo(-.5, .4, -.77, .57, -1.12, .52); ctx.closePath();
+  }
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  burst.criticalAccentTheme = sceneId;
+}
+
 function drawProjectileTrail(bullet) {
   if (!bullet.trail?.length) return;
   const evolutionTier = bullet.evolutionTier || 0;
@@ -9936,7 +9989,7 @@ function drawImpactBurst(burst) {
   }
   drawImpactMaterial(burst, progress, alpha);
   drawEvolutionImpactSignature(burst, progress, alpha);
-  if (burst.critical) { ctx.strokeStyle = "#fff36a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 17 + progress * 28, 0, Math.PI * 2); ctx.stroke(); }
+  drawCriticalContactAccent(burst, progress, alpha);
   if (burst.divineWeapon) {
     const definition = divineGearDefinitions[burst.divineClass] || divineGearDefinitions.ranger;
     ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.strokeStyle = definition.primary; ctx.fillStyle = definition.secondary; ctx.shadowColor = definition.primary; ctx.shadowBlur = 17;
@@ -12445,6 +12498,8 @@ if (QA_MODE) {
         contactCores: game.impactBursts.filter((burst) => burst.themeContactCoreRendered).length,
         silhouettes: [...new Set(game.impactBursts.map((burst) => burst.themeSilhouette).filter(Boolean))],
         coreThemes: [...new Set(game.impactBursts.map((burst) => burst.themeContactCore).filter(Boolean))],
+        criticalAccents: game.impactBursts.filter((burst) => burst.criticalAccentTheme).length,
+        criticalAccentThemes: [...new Set(game.impactBursts.map((burst) => burst.criticalAccentTheme).filter(Boolean))],
         terrainMarked: game.lastThemeScarAt > -90,
       },
       projectileEvolution: {
